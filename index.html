@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Mainkan Retro Drive 96, game balap mobil pixel-art bergaya arcade retro. Gratis dimainkan di browser HP dan PC oleh Aksatriya.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#10171a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="RETRO DRIVE 96 — Made by Aksatriya">
+<meta property="og:description" content="Game balap mobil pixel-art retro. Main gratis langsung di browser HP atau PC!">
+<meta property="og:site_name" content="RETRO DRIVE 96">
+<meta name="twitter:card" content="summary">
+<title>RETRO DRIVE 96 — Game Balap Pixel Gratis | Made by Aksatriya</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10171a;color:#e8e4d4;font-family:monospace;display:flex;justify-content:center;min-height:100vh;padding:18px}
+main{width:min(100%,480px);text-align:center}.brand{font-size:clamp(22px,6vw,34px);font-weight:900;letter-spacing:3px;color:#efc86e}.sub{font-size:11px;color:#9eaaa1;margin:5px 0 14px}
+.panel{background:#1c292b;border:2px solid #68766e;border-radius:10px;padding:10px}
+.hud{display:flex;gap:7px;margin-bottom:9px}.stat{flex:1;background:#111b1d;border-radius:6px;padding:7px}.stat small{display:block;color:#9aa99f;font-size:10px}.stat b{font-size:18px}
+canvas{display:block;width:min(100%,360px);height:auto;aspect-ratio:2/3;margin:auto;background:#31523c;image-rendering:pixelated;border:2px solid #89917c;border-radius:4px;touch-action:none}
+.controls{display:flex;justify-content:center;align-items:center;gap:22px;margin:12px 0}.controls button{width:82px;height:58px;font-size:25px}
+button{font: bold 15px monospace;color:#fff;background:#35464a;border:1px solid #8b9b8d;border-radius:8px;padding:12px;cursor:pointer;touch-action:manipulation}
+button:active{background:#9a7940}.actions{display:flex;gap:8px}.actions button{flex:1}
+.note{font-size:11px;color:#aab5ac;line-height:1.7;margin-top:10px}
+footer{font-size:11px;color:#d3b46d;margin-top:14px;letter-spacing:1px}
+#overlay{position:relative;margin-top:-300px;height:0;display:flex;justify-content:center;pointer-events:none}
+#overlay .box{pointer-events:auto;background:#10191bea;border:2px solid #d1aa59;padding:18px;width:85%;border-radius:8px;transform:translateY(-5px)}
+#overlay h2{color:#f1ca69;font-size:25px;margin:0 0 8px}#overlay p{font-size:12px;line-height:1.5}
+#overlay button{width:100%;background:#c49a4c;color:#10171a}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <div class="brand">RETRO DRIVE <span style="color:#f4eee0">96</span></div>
+ <div class="sub">PIXEL ARCADE RACING • EST. 1996</div>
+ <section class="panel">
+  <div class="hud">
+   <div class="stat"><small>SCORE</small><b id="score">00000</b></div>
+   <div class="stat"><small>SPEED</small><b id="speed">000</b></div>
+   <div class="stat"><small>BEST</small><b id="best">00000</b></div>
+  </div>
+  <canvas id="game" width="320" height="480" aria-label="Retro Drive 96 racing game"></canvas>
+  <div id="overlay"><div class="box" id="box">
+   <h2>RETRO DRIVE 96</h2><p id="message">Hindari mobil lain dan kumpulkan skor setinggi mungkin!</p>
+   <button id="start">▶ START ENGINE</button>
+  </div></div>
+ </section>
+ <div class="controls">
+  <button id="left" aria-label="Belok kiri">◀</button><span style="font-size:11px;color:#aab5ac">STEERING</span><button id="right" aria-label="Belok kanan">▶</button>
+ </div>
+ <div class="actions"><button id="restart">↻ RESTART</button><button id="pause">Ⅱ PAUSE</button></div>
+ <div class="note">PC: tombol ← → atau A / D<br>HP: sentuh tombol kiri / kanan</div>
+ <footer>MADE BY AKSATRIYA</footer>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+let mode='ready',score=0,best=Number(localStorage.getItem('retro96best')||0),speed=3,frame=0,road=0,car=145,traffic=[],keys={},last=0,raf=0;
+const colors=['#e1bb53','#7fc6bf','#a78bca','#e4e2d4','#d36b51'];
+function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function drawCar(x,y,col){
+ x=Math.round(x);y=Math.round(y);
+ rect(x+3,y,12,4,'#171c20');rect(x+1,y+4,16,20,col);rect(x+4,y+5,10,5,'#a7d5d0');
+ rect(x+4,y+14,10,4,'#253b46');rect(x+3,y+19,3,3,'#f4e9bc');rect(x+12,y+19,3,3,'#f4e9bc');
+ rect(x,y+6,3,6,'#171c20');rect(x+15,y+6,3,6,'#171c20');rect(x,y+17,3,5,'#171c20');rect(x+15,y+17,3,5,'#171c20');
+}
+function draw(){
+ rect(0,0,320,480,'#31523c');
+ for(let y=-20+(road%40);y<480;y+=40){rect(30,y,5,18,'#75924c');rect(280,y+12,5,17,'#75924c')}
+ rect(48,0,224,480,'#42474b');rect(55,0,4,480,'#ded3a6');rect(261,0,4,480,'#ded3a6');
+ for(let y=-40+(road%48);y<480;y+=48){rect(155,y,4,25,'#d9d2a8');rect(161,y,4,25,'#d9d2a8')}
+ for(let y=-20+(road%32);y<480;y+=32){rect(40,y,8,12,'#e0e1d2');rect(272,y+12,8,12,'#e0e1d2')}
+ traffic.forEach(t=>drawCar(t.x,t.y,t.col));drawCar(car,398,'#db5148');
+}
+function hud(){$('score').textContent=String(Math.floor(score)).padStart(5,'0');$('speed').textContent=String(Math.floor(speed*22)).padStart(3,'0');$('best').textContent=String(best).padStart(5,'0')}
+function spawn(){const lanes=[77,129,181,233],x=lanes[Math.floor(Math.random()*lanes.length)];traffic.push({x,y:-30,col:colors[Math.floor(Math.random()*colors.length)],v:1+Math.random()*1.5})}
+function show(title,msg,button){$('message').textContent=msg;$('start').textContent=button;$('box').querySelector('h2').textContent=title;$('overlay').classList.remove('hidden')}
+function start(){score=0;frame=0;road=0;speed=3;car=145;traffic=[];mode='playing';$('overlay').classList.add('hidden');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function end(){mode='over';best=Math.max(best,Math.floor(score));localStorage.setItem('retro96best',best);hud();show('GAME OVER','Skor kamu: '+Math.floor(score)+' — coba pecahkan rekor!','↻ TRY AGAIN')}
+function loop(now){if(mode!=='playing')return;const dt=Math.min((now-last)/16.67,2);last=now;frame+=dt;speed=Math.min(3+score/550,7);road=(road+speed*dt*2)%48;
+ if(keys.left)car-=3.8*dt;if(keys.right)car+=3.8*dt;car=Math.max(62,Math.min(240,car));
+ if(frame>40){spawn();frame=0}traffic.forEach(t=>t.y+=(speed+t.v)*dt);traffic=traffic.filter(t=>t.y<510);score+=dt;
+ for(const t of traffic){if(Math.abs(car-t.x)<15&&Math.abs(398-t.y)<22){draw();end();return}}
+ draw();hud();raf=requestAnimationFrame(loop)}
+function pause(){if(mode==='playing'){mode='paused';cancelAnimationFrame(raf);show('PAUSED','Tekan resume untuk melanjutkan balapan.','▶ RESUME')}else if(mode==='paused'){mode='playing';$('overlay').classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop)}}
+$('start').addEventListener('click',()=>mode==='paused'?pause():start());$('restart').addEventListener('click',start);$('pause').addEventListener('click',pause);
+function bind(id,key){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
+bind('left','left');bind('right','right');
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;if(e.key===' '&&mode==='playing')pause()});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false});
+best=best||0;draw();hud();
+})();
+</script>
+</body>
+</html>
